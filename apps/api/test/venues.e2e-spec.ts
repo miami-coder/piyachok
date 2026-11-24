@@ -116,6 +116,41 @@ describe('Venues E2E', () => {
       .expect(403);
   });
 
+  // Регресія: PATCH лише з одним полем не має стирати координати і середній чек.
+  it('PATCH with only description keeps coordinates and averageCheck', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/venues')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        name: 'Заклад для PATCH',
+        address: 'вул. Часткова, 1',
+        latitude: 50.4,
+        longitude: 30.5,
+        averageCheck: 400,
+      })
+      .expect(201);
+    const id = created.body.data.id;
+
+    await request(app.getHttpServer())
+      .patch(`/api/v1/venues/${id}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ description: 'Новий опис' })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/venues/${id}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(201);
+
+    const res = await request(app.getHttpServer())
+      .get(`/api/v1/venues/${id}`)
+      .expect(200);
+    expect(res.body.data.description).toBe('Новий опис');
+    expect(Number(res.body.data.latitude)).toBe(50.4);
+    expect(Number(res.body.data.longitude)).toBe(30.5);
+    expect(Number(res.body.data.averageCheck)).toBe(400);
+  });
+
   // Регресія: параметри :lng/:lat у addSelect ST_Distance підставляються лише
   // коли вони вже зареєстровані в іменованих параметрах — без radiusKm TypeORM
   // лишав у SQL сире ST_MakePoint(:lng, :lat) → 500 від Postgres.

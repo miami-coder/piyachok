@@ -7,6 +7,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
+import { plainToInstance } from 'class-transformer';
+import { UpdateVenueDto } from './dto/update-venue.dto';
 import { VenuesService } from './venues.service';
 import { VenueTaxonomyService } from './venues-taxonomy.service';
 import { VenuesCatalogService } from './venues-catalog.service';
@@ -425,6 +427,32 @@ describe('VenuesService', () => {
       expect(venue2.description).toBeNull();
       expect(venue2.latitude).toBeNull();
       expect(venue2.averageCheck).toBeNull();
+    });
+
+    it('PATCH лише з описом через справжній DTO: координати і середній чек лишаються', async () => {
+      const venue = draft();
+      const dto = plainToInstance(UpdateVenueDto, { description: 'Новий опис' });
+      await service.update('u1', 'v1', dto);
+      expect(venue.description).toBe('Новий опис');
+      expect(venue.latitude).toBe(50.45);
+      expect(venue.longitude).toBe(30.52);
+      expect(venue.averageCheck).toBe(250);
+      expect(venue.contacts).toEqual({ phone: '+380671234567' });
+      expect(venue.workingHours).toEqual({ monday: '10:00-22:00' });
+    });
+
+    it('справжній DTO: явний null очищає координати і середній чек', async () => {
+      const venue = draft();
+      const dto = plainToInstance(UpdateVenueDto, {
+        latitude: null,
+        longitude: '',
+        averageCheck: null,
+      });
+      await service.update('u1', 'v1', dto);
+      expect(venue.latitude).toBeNull();
+      expect(venue.longitude).toBeNull();
+      expect(venue.averageCheck).toBeNull();
+      expect(venue.description).toBe('Старий опис');
     });
 
     it('contacts/workingHours: ключ присутній → заміна обʼєкта, порожні ключі видаляються', async () => {

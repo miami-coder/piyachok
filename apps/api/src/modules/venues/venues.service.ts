@@ -136,21 +136,22 @@ export class VenuesService {
     venue.name = dto.name ?? venue.name;
     venue.address = dto.address ?? venue.address;
 
-    // Опційні поля: «ключ присутній у запиті» = записати нове значення, при
-    // цьому явний null (або порожній рядок після тріму) записує NULL у базу;
-    // відсутній ключ = поле не чіпаємо. Відмінність null-від-відсутності —
-    // єдиний спосіб очистити опційне поле через PATCH.
-    if ('description' in dto) {
+    // Опційні поля: undefined = поле не прийшло, не чіпаємо; явний null (або
+    // порожній рядок після тріму) записує NULL у базу — єдиний спосіб очистити
+    // опційне поле через PATCH. Перевірка саме `!== undefined`, а не `in`: у
+    // справжньому UpdateVenueDto власні поля класу існують завжди (зі значенням
+    // undefined), тож `in` стирав би координати й середній чек за будь-якого PATCH.
+    if (dto.description !== undefined) {
       const d = dto.description?.trim();
       venue.description = d ? d : null;
     }
-    if ('latitude' in dto) venue.latitude = dto.latitude ?? null;
-    if ('longitude' in dto) venue.longitude = dto.longitude ?? null;
-    if ('contacts' in dto)
+    if (dto.latitude !== undefined) venue.latitude = dto.latitude;
+    if (dto.longitude !== undefined) venue.longitude = dto.longitude;
+    if (dto.contacts !== undefined)
       venue.contacts = this.pickNonEmpty(dto.contacts ?? {});
-    if ('workingHours' in dto)
+    if (dto.workingHours !== undefined)
       venue.workingHours = this.pickNonEmpty(dto.workingHours ?? {});
-    if ('averageCheck' in dto) venue.averageCheck = dto.averageCheck ?? null;
+    if (dto.averageCheck !== undefined) venue.averageCheck = dto.averageCheck;
   }
 
   /** Об'єкт без порожніх ключів: строкові значення трімуємо, пусті/null
