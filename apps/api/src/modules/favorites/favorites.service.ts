@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Favorite } from './entities/favorite.entity';
+import { Venue, VenueStatus } from '../venues/entities/venue.entity';
 import { VenuesService } from '../venues/venues.service';
 import {
   buildMeta,
@@ -32,12 +33,18 @@ export class FavoritesService {
 
   async list(userId: string, page = 1, limit = 20) {
     const { offset } = normalizePagination({ page, limit });
-    const [favs, total] = await this.favorites.findAndCount({
-      where: { userId },
-      order: { createdAt: 'DESC' },
-      skip: offset,
-      take: limit,
-    });
+    // У списку лише схвалені заклади: видалений (archived) зникає з обраного,
+    // а total і сторінки рахуються вже без нього.
+    const [favs, total] = await this.favorites
+      .createQueryBuilder('f')
+      .innerJoin(Venue, 'v', 'v.id = f.venueId AND v.status = :status', {
+        status: VenueStatus.Approved,
+      })
+      .where('f.userId = :userId', { userId })
+      .orderBy('f.createdAt', 'DESC')
+      .skip(offset)
+      .take(limit)
+      .getManyAndCount();
     const venueIds = favs.map((f) => f.venueId);
     // Дані закладу беремо тільки через venues.service — проекція картки
     // зберігає порядок вподобань, неіснуючі заклади відкидаються.

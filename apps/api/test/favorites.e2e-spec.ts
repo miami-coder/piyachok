@@ -83,4 +83,22 @@ describe('Favorites E2E', () => {
       .expect(200);
     expect(res.body.data.length).toBe(0);
   });
+
+  it('після видалення закладу він зникає з обраного, total без нього', async () => {
+    await request(app.getHttpServer())
+      .post(`/api/v1/me/favorites/${venueId}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(201);
+    // фікстура: те саме, що робить м'яке видалення закладу
+    await ds.query(`UPDATE venues SET status='archived' WHERE id = $1`, [
+      venueId,
+    ]);
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/me/favorites')
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(200);
+    expect(res.body.data.length).toBe(0);
+    expect(res.body.meta.total).toBe(0);
+  });
 });

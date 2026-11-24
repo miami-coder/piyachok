@@ -3,6 +3,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { NotFoundException } from '@nestjs/common';
 import { FavoritesService } from './favorites.service';
 import { Favorite } from './entities/favorite.entity';
+import { Venue, VenueStatus } from '../venues/entities/venue.entity';
 import { VenuesService } from '../venues/venues.service';
 
 const favoriteRepo = () => ({
@@ -11,12 +12,12 @@ const favoriteRepo = () => ({
   delete: jest.fn(),
   count: jest.fn().mockResolvedValue(0),
   createQueryBuilder: jest.fn().mockReturnValue({
-    innerJoinAndSelect: jest.fn().mockReturnThis(),
+    innerJoin: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
     orderBy: jest.fn().mockReturnThis(),
     skip: jest.fn().mockReturnThis(),
     take: jest.fn().mockReturnThis(),
-    getRawAndEntities: jest.fn().mockResolvedValue({ entities: [], raw: [] }),
+    getManyAndCount: jest.fn().mockResolvedValue([[], 0]),
   }),
 });
 
@@ -73,5 +74,26 @@ describe('FavoritesService', () => {
     const service = await buildModule(favorites, venuesServiceMock(false));
     await expect(service.add('u1', 'v1')).rejects.toThrow(NotFoundException);
     expect(favorites.save).not.toHaveBeenCalled();
+  });
+
+  it('list віддає лише схвалені заклади й рахує total по них', async () => {
+    const favorites = favoriteRepo();
+    const qb = favorites.createQueryBuilder();
+    qb.getManyAndCount.mockResolvedValueOnce([[{ venueId: 'v1' }], 1]);
+    const venuesService = {
+      ...venuesServiceMock(true),
+      getCardsByIds: jest.fn().mockResolvedValue([{ id: 'v1' }]),
+    };
+    const service = await buildModule(favorites, venuesService);
+    const res = await service.list('u1', 1, 20);
+    expect(qb.innerJoin).toHaveBeenCalledWith(
+      Venue,
+      'v',
+      expect.stringContaining('v.status = :status'),
+      { status: VenueStatus.Approved },
+    );
+    expect(venuesService.getCardsByIds).toHaveBeenCalledWith(['v1']);
+    expect(res.data).toEqual([{ id: 'v1' }]);
+    expect(res.meta.total).toBe(1);
   });
 });
