@@ -6,8 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Brackets, Repository } from 'typeorm';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Brackets, In, Repository } from 'typeorm';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
 import { createHash } from 'crypto';
 import {
   Hangout,
@@ -18,6 +18,11 @@ import {
 import { HangoutParticipant } from './entities/hangout-participant.entity';
 import { CreateHangoutDto } from './dto/create-hangout.dto';
 import { VenuesService } from '../venues/venues.service';
+import { VenueStatus } from '../venues/entities/venue.entity';
+import {
+  VENUE_STATUS_CHANGED,
+  type VenueStatusChangedEvent,
+} from '../venues/events';
 import { sanitizeUser } from '../../common/utils/sanitize-user';
 import { kyivWallToUtc } from '../../common/utils/kyiv-time.util';
 import { CacheService } from '../../common/services/cache.service';
@@ -99,6 +104,9 @@ export class HangoutsService {
         if (hangout.status !== HangoutStatus.Open) {
           throw new ConflictException('Заявка вже заповнена або скасована');
         }
+        // Видалений/несхвалений заклад — як неіснуючий (404): приєднатися
+        // до заявки на нього не можна, навіть якщо вона ще не закрита
+        await this.venues.findByIdApprovedOrThrow(hangout.venueId);
         const existing = await em.findOne(HangoutParticipant, {
           where: { hangoutId, userId },
         });
@@ -218,6 +226,7 @@ export class HangoutsService {
       .leftJoinAndSelect('v.photos', 'p')
       .leftJoin('h.participants', 'part')
       .addSelect('COUNT(part."userId")', 'participantsCount')
+      .where('v.status = :venueStatus', { venueStatus: VenueStatus.Approved })
       .groupBy('h.id, v.id, p.id');
     if (opts.venueId)
       qb.andWhere('h.venueId = :venueId', { venueId: opts.venueId });
@@ -306,6 +315,21 @@ export class HangoutsService {
     const h = await this.hangouts.findOne({ where: { id } });
     if (!h) throw new NotFoundException('Заявку не знайдено');
     return h;
+  }
+
+  /** Заклад видалили (archived) — його живі заявки закриваються,
+   *  щоб не висіли у списку і до них не можна було приєднатися. */
+  @OnEvent(VENUE_STATUS_CHANGED)
+  async onVenueStatusChanged(e: VenueStatusChangedEvent): Promise<void> {
+    if (e.to !== VenueStatus.Archived) return;
+    await this.hangouts.update(
+      {
+        venueId: e.venueId,
+        status: In([HangoutStatus.Open, HangoutStatus.Filled]),
+      },
+      { status: HangoutStatus.Cancelled },
+    );
+    await this.invalidateListCache();
   }
 
   async markCompletedBatch(): Promise<number> {

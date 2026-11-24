@@ -35,6 +35,7 @@ describe('HangoutsService', () => {
       save: jest.fn().mockImplementation((x) => Promise.resolve(x)),
       findOne: jest.fn(),
       find: jest.fn().mockResolvedValue([]),
+      update: jest.fn().mockResolvedValue({ affected: 1 }),
       manager: {
         transaction: jest.fn((cb) => cb(em)),
       },
@@ -115,6 +116,53 @@ describe('HangoutsService', () => {
       groupSize: 2,
     });
     await expect(service.join('u2', 'h1')).rejects.toThrow(ConflictException);
+  });
+
+  it('join до заявки на видалений/несхвалений заклад → 404, без вставки учасника', async () => {
+    em.findOne.mockResolvedValueOnce({
+      id: 'h1',
+      venueId: 'v1',
+      status: HangoutStatus.Open,
+      groupSize: 2,
+    });
+    venues.findByIdApprovedOrThrow.mockRejectedValueOnce(
+      new NotFoundException('Заклад не знайдено'),
+    );
+    await expect(service.join('u2', 'h1')).rejects.toThrow(NotFoundException);
+    expect(em.save).not.toHaveBeenCalled();
+  });
+
+  it('listPublic віддає лише заявки схвалених закладів', async () => {
+    await service.listPublic({});
+    const qb = hangouts.createQueryBuilder.mock.results[0].value;
+    expect(qb.where).toHaveBeenCalledWith('v.status = :venueStatus', {
+      venueStatus: 'approved',
+    });
+  });
+
+  it('видалення закладу (→ archived) скасовує його open/filled заявки і скидає кеш', async () => {
+    await service.onVenueStatusChanged({
+      venueId: 'v1',
+      from: 'approved',
+      to: 'archived',
+    });
+    const [where, set] = hangouts.update.mock.calls[0];
+    expect(where.venueId).toBe('v1');
+    expect(where.status.value).toEqual([
+      HangoutStatus.Open,
+      HangoutStatus.Filled,
+    ]);
+    expect(set).toEqual({ status: HangoutStatus.Cancelled });
+    expect(cache.delByPattern).toHaveBeenCalledWith('hangouts:list:*');
+  });
+
+  it('інші переходи статусу закладу заявок не чіпають', async () => {
+    await service.onVenueStatusChanged({
+      venueId: 'v1',
+      from: 'pending',
+      to: 'approved',
+    });
+    expect(hangouts.update).not.toHaveBeenCalled();
   });
 
   it('join fills hangout and emits event', async () => {
