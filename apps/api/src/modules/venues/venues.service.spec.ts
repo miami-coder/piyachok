@@ -292,6 +292,7 @@ describe('VenuesService', () => {
           expect.objectContaining({ id: 'v1', name: 'Нова' }),
         );
         expect(em.save).not.toHaveBeenCalled();
+        expect(catalog.invalidateListCache).toHaveBeenCalledTimes(1);
       } finally {
         [wf, wt, wty].forEach((sp) => sp.mockRestore());
       }
@@ -626,6 +627,7 @@ describe('VenuesService', () => {
     await service.softDelete('u1', 'v1');
     expect(venue.status).toBe(VenueStatus.Archived);
     expect(venues.save).toHaveBeenCalledWith(venue);
+    expect(catalog.invalidateListCache).toHaveBeenCalledTimes(1);
     expect(events.emit).toHaveBeenCalledWith(
       'venue.status_changed',
       expect.objectContaining({
@@ -767,6 +769,7 @@ describe('VenuesService', () => {
         }),
       );
       expect(out.url).toBe('/static/venues/v1/abc.png');
+      expect(catalog.invalidateListCache).toHaveBeenCalledTimes(1);
     });
 
     it('не перезаписує наявний mainPhotoUrl', async () => {
@@ -785,6 +788,7 @@ describe('VenuesService', () => {
       expect(photos.insert).toHaveBeenCalledWith(
         expect.objectContaining({ url: '/static/venues/v1/new.png' }),
       );
+      expect(catalog.invalidateListCache).toHaveBeenCalledTimes(1);
     });
 
     it('кидає Forbidden для чужого закладу без права venue:edit:any', async () => {

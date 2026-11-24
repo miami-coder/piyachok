@@ -120,6 +120,7 @@ export class VenuesService {
       if (type !== undefined) await this.taxonomy.writeType(venue.id, type, em);
       return em.save(venue);
     });
+    await this.catalog.invalidateListCache();
     // Подія після коміту
     this.events.emit(VENUE_UPDATED, {
       venueId: saved.id,
@@ -179,6 +180,7 @@ export class VenuesService {
       throw new ConflictException('Заклад уже видалений');
     venue.status = VenueStatus.Archived;
     await this.venues.save(venue);
+    await this.catalog.invalidateListCache();
     this.events.emit(VENUE_STATUS_CHANGED, {
       venueId: venue.id,
       from,
@@ -397,6 +399,8 @@ export class VenuesService {
       venue.mainPhotoUrl = stored.url;
       await this.venues.save(venue);
     }
+    // Каталог віддає фото закладу, тож новий запис у venue_photos теж скидає кеш.
+    await this.catalog.invalidateListCache();
     return stored;
   }
 }

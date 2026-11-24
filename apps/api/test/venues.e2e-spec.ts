@@ -183,4 +183,43 @@ describe('Venues E2E', () => {
       .expect(200);
     expect(withRadius.body.data.some((v: any) => v.id === id)).toBe(true);
   });
+
+  // Регресія: список каталогу кешується на 60 с, видалення закладу не
+  // скидало кеш — видалений заклад лишався в списку до закінчення TTL.
+  it('видалений заклад одразу зникає з публічного списку', async () => {
+    const created = await request(app.getHttpServer())
+      .post('/api/v1/venues')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({
+        name: 'Заклад на видалення',
+        address: 'вул. Кешова, 1',
+        latitude: 50.4,
+        longitude: 30.5,
+        averageCheck: 300,
+      })
+      .expect(201);
+    const id = created.body.data.id;
+    await request(app.getHttpServer())
+      .post(`/api/v1/admin/venues/${id}/approve`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .expect(201);
+
+    // двічі: другий запит гарантовано іде з кешу
+    for (let i = 0; i < 2; i++) {
+      const before = await request(app.getHttpServer())
+        .get('/api/v1/venues')
+        .expect(200);
+      expect(before.body.data.some((v: any) => v.id === id)).toBe(true);
+    }
+
+    await request(app.getHttpServer())
+      .delete(`/api/v1/venues/${id}`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .expect(204);
+
+    const after = await request(app.getHttpServer())
+      .get('/api/v1/venues')
+      .expect(200);
+    expect(after.body.data.some((v: any) => v.id === id)).toBe(false);
+  });
 });
