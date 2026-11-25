@@ -58,8 +58,8 @@ export function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-2 rounded-xl border border-strong px-3 py-1 text-sm text-ink hover:bg-raised"
       >
-        <span className="max-w-24 truncate sm:max-w-40">{displayName}</span>
-        {isAdmin && <span className="rounded-full bg-amber-400/15 px-1.5 text-xs text-amber-400">admin</span>}
+        <span className="max-w-20 truncate sm:max-w-40">{displayName}</span>
+        {isAdmin && <span className="hidden rounded-full bg-amber-400/15 px-1.5 text-xs text-amber-400 sm:inline">admin</span>}
       </button>
       {open && (
         <div role="menu" aria-label="Меню користувача" className="absolute right-0 z-40 mt-1 w-44 rounded-xl border border-line bg-surface py-1">

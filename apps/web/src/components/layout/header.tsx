@@ -31,7 +31,7 @@ export function Header() {
   return (
     <header className="border-b border-line bg-surface">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
-        <Link href="/" className="font-display text-base font-bold text-amber-500">Пиячок</Link>
+        <Link href="/" className="shrink-0 font-display text-base font-bold text-amber-500">Пиячок</Link>
         <nav
           id="main-nav"
           aria-label="Головна навігація"
@@ -68,7 +68,7 @@ export function Header() {
             className="w-full rounded-full md:w-56 border border-strong bg-bg px-4 py-1.5 text-sm text-ink placeholder:text-faint focus:border-amber-500 focus:outline-none"
           />
         </form>
-        <div className="ml-auto flex items-center gap-3 md:ml-0 md:gap-5">
+        <div className="ml-auto flex items-center gap-2 sm:gap-3 md:ml-0 md:gap-5">
         {user && <NotificationBell />}
         {user ? <UserMenu /> : (
           // Посилання, а не Link>Button: <button> всередині <a> — невалідний HTML.
