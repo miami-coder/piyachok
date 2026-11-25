@@ -157,7 +157,11 @@ export class VenuesCatalogService {
         qb.orderBy('v.averageCheck', 'ASC', 'NULLS LAST');
         break;
       case 'name':
-        qb.orderBy('v.name', 'ASC');
+        // ICU-колація: алфавітний порядок без урахування регістру (укр + лат),
+        // а не побайтове порівняння, де малі літери йдуть після всіх великих
+        qb.addSelect('v.name COLLATE "uk-x-icu"', 'name_sort')
+          .orderBy('name_sort', 'ASC')
+          .addOrderBy('v.id', 'ASC');
         break;
       case 'distance':
         if (query.lat != null && query.lng != null) {

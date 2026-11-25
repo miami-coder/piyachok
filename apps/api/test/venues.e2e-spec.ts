@@ -222,4 +222,33 @@ describe('Venues E2E', () => {
       .expect(200);
     expect(after.body.data.some((v: any) => v.id === id)).toBe(false);
   });
+
+  // Регресія: побайтове порівняння ставило назви з малої літери після всіх з великої.
+  it('sort=name: алфавітний порядок без урахування регістру', async () => {
+    for (const name of ['яблуко сорт', 'Бар сорт', 'аврора сорт']) {
+      const created = await request(app.getHttpServer())
+        .post('/api/v1/venues')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({
+          name,
+          address: 'вул. Алфавітна, 1',
+          latitude: 50.4,
+          longitude: 30.5,
+          averageCheck: 100,
+        })
+        .expect(201);
+      await request(app.getHttpServer())
+        .post(`/api/v1/admin/venues/${created.body.data.id}/approve`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .expect(201);
+    }
+
+    const res = await request(app.getHttpServer())
+      .get('/api/v1/venues?sort=name&limit=50')
+      .expect(200);
+    const names = res.body.data
+      .map((v: any) => v.name)
+      .filter((n: string) => n.endsWith(' сорт'));
+    expect(names).toEqual(['аврора сорт', 'Бар сорт', 'яблуко сорт']);
+  });
 });

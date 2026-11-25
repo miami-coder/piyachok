@@ -321,10 +321,15 @@ describe('VenuesCatalogService', () => {
       expect(mockQb.addOrderBy).not.toHaveBeenCalled();
     });
 
-    it('name: за назвою ASC', async () => {
+    it('name: за назвою в ICU-колації без урахування регістру, id як тай-брейк', async () => {
       const mockQb = venues.createQueryBuilder();
       await service.search({ ...q, sort: 'name' });
-      expect(mockQb.orderBy).toHaveBeenCalledWith('v.name', 'ASC');
+      expect(mockQb.addSelect).toHaveBeenCalledWith(
+        'v.name COLLATE "uk-x-icu"',
+        'name_sort',
+      );
+      expect(mockQb.orderBy).toHaveBeenCalledWith('name_sort', 'ASC');
+      expect(mockQb.addOrderBy).toHaveBeenCalledWith('v.id', 'ASC');
     });
 
     it.each([
