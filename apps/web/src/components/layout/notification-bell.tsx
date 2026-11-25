@@ -28,6 +28,8 @@ export function NotificationBell() {
   useEffect(() => {
     if (!user) return
     const ac = new AbortController()
+    // Початкове завантаження лічильника з API: setState після await.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh(ac.signal)
     const id = setInterval(() => void refresh(ac.signal), POLL_MS)
     return () => {

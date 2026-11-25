@@ -42,6 +42,8 @@ export default function AccountMessagesPage() {
 
   useEffect(() => {
     const ac = new AbortController()
+    // Завантаження даних із API: setState відбувається після await, не синхронно.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void load(1, ac.signal)
     return () => ac.abort()
   }, [load])

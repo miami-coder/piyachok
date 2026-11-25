@@ -20,6 +20,10 @@ const eslintConfig = defineConfig([
     rules: {
       // Явний any у продукційному коді заборонено: типізація замість касти.
       "@typescript-eslint/no-explicit-any": "error",
+      "@typescript-eslint/no-unused-vars": [
+        "warn",
+        { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
+      ],
     },
   },
   // Тести: моки свідомо не типізовані як прод — явний any дозволено.

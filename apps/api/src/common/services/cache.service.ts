@@ -92,7 +92,9 @@ export class CacheService implements OnModuleInit, OnModuleDestroy {
     this.client.on('error', () => {
       // До першого 'ready' про падіння повідомляє onModuleInit — не дублюємо.
       if (this.everConnected && (!this.connected || !this.downLogged)) {
-        this.logger.warn('Redis недоступний — безпекові прапори беруться з fallback-джерела');
+        this.logger.warn(
+          'Redis недоступний — безпекові прапори беруться з fallback-джерела',
+        );
       }
       this.connected = false;
       this.downLogged = true;

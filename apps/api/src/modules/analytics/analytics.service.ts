@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, SelectQueryBuilder } from 'typeorm';
+import { ObjectLiteral, Repository, SelectQueryBuilder } from 'typeorm';
 import { VenueView } from './entities/venue-view.entity';
 import { AnalyticsEvent } from './entities/analytics-event.entity';
 import { CacheService } from '../../common/services/cache.service';
@@ -40,7 +40,7 @@ export class AnalyticsService {
    *  і додається день). column — константа з репозиторіїв цього
    *  сервісу, не користувацький вхід. */
   private applyDateRange(
-    qb: SelectQueryBuilder<any>,
+    qb: SelectQueryBuilder<ObjectLiteral>,
     column: string,
     from?: string,
     to?: string,

@@ -329,7 +329,6 @@ describe('NewsService.listPublic — фільтр схованого закла�
 
 describe('NewsService.listMine — власник бачить свої новини', () => {
   it('список новин усіх своїх закладів — незалежно від статусу закладу', async () => {
-    let service: NewsService;
     let chain: any;
     const news = {
       save: jest.fn(),
@@ -360,7 +359,7 @@ describe('NewsService.listMine — власник бачить свої нови
         { provide: FileStorageService, useValue: { save: jest.fn() } },
       ],
     }).compile();
-    service = module.get(NewsService);
+    const service = module.get(NewsService);
     const res = await service.listMine('u1', 1, 20);
     expect(res.data).toHaveLength(1);
     const calls = chain.where.mock.calls;

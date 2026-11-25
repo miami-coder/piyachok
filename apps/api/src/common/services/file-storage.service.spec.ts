@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { promises as fsPromises } from 'fs';
 import { makeConfigMock } from '../../testing/config-mock';
 import { FileStorageService } from './file-storage.service';
 
@@ -33,10 +34,8 @@ describe('FileStorageService — тип файлу за magic bytes', () => {
     jest
       .spyOn(service as any, 'uploadsRoot', 'get')
       .mockReturnValue('/tmp/test-uploads');
-    jest
-      .spyOn(require('fs').promises, 'writeFile')
-      .mockImplementation(writeFileMock);
-    jest.spyOn(require('fs').promises, 'mkdir').mockResolvedValue(undefined);
+    jest.spyOn(fsPromises, 'writeFile').mockImplementation(writeFileMock);
+    jest.spyOn(fsPromises, 'mkdir').mockResolvedValue(undefined);
   });
 
   afterEach(() => jest.restoreAllMocks());

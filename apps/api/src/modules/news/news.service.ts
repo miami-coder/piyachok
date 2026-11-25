@@ -1,8 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { News, NewsStatus } from './entities/news.entity';
@@ -112,9 +108,12 @@ export class NewsService {
     });
     const qb = this.news
       .createQueryBuilder('n')
-      .where('n.venueId IN (SELECT v.id FROM venues v WHERE v."ownerId" = :userId)', {
-        userId,
-      })
+      .where(
+        'n.venueId IN (SELECT v.id FROM venues v WHERE v."ownerId" = :userId)',
+        {
+          userId,
+        },
+      )
       .orderBy('n.publishedAt', 'DESC')
       .skip(offset)
       .take(l);

@@ -129,7 +129,7 @@ export class AdminUsersService {
       });
     } else {
       // Захист: у системі має залишатися хоч один активний супер-адмін.
-      if (role.code === RoleCode.SuperAdmin) {
+      if (role.code === (RoleCode.SuperAdmin as string)) {
         if (id === actorId) {
           throw new ForbiddenException(
             'Не можна зняти роль супер-адміна з самого себе',

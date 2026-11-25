@@ -432,7 +432,9 @@ describe('VenuesService', () => {
 
     it('PATCH лише з описом через справжній DTO: координати і середній чек лишаються', async () => {
       const venue = draft();
-      const dto = plainToInstance(UpdateVenueDto, { description: 'Новий опис' });
+      const dto = plainToInstance(UpdateVenueDto, {
+        description: 'Новий опис',
+      });
       await service.update('u1', 'v1', dto);
       expect(venue.description).toBe('Новий опис');
       expect(venue.latitude).toBe(50.45);

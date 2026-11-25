@@ -1,3 +1,4 @@
+import { VenueStatus } from '../venues/entities/venue.entity';
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
 import { EventEmitter2 } from '@nestjs/event-emitter';
@@ -143,8 +144,8 @@ describe('HangoutsService', () => {
   it('видалення закладу (→ archived) скасовує його open/filled заявки і скидає кеш', async () => {
     await service.onVenueStatusChanged({
       venueId: 'v1',
-      from: 'approved',
-      to: 'archived',
+      from: VenueStatus.Approved,
+      to: VenueStatus.Archived,
     });
     const [where, set] = hangouts.update.mock.calls[0];
     expect(where.venueId).toBe('v1');
@@ -159,8 +160,8 @@ describe('HangoutsService', () => {
   it('інші переходи статусу закладу заявок не чіпають', async () => {
     await service.onVenueStatusChanged({
       venueId: 'v1',
-      from: 'pending',
-      to: 'approved',
+      from: VenueStatus.Pending,
+      to: VenueStatus.Approved,
     });
     expect(hangouts.update).not.toHaveBeenCalled();
   });

@@ -31,6 +31,7 @@ export class TopService {
    *  reorder мають position=0 — без вторинного ключа PG віддає «перетасовку»
    *  між запитами (виглядало як категорії, що самі міняються місцями). */
   private static byPositionThenCreated(
+    this: void,
     a: { position: number; createdAt: Date },
     b: { position: number; createdAt: Date },
   ): number {
