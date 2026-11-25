@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // pathname змінюємо між кейсами через зовнішню змінну (vi.mock піднімається нагору)
@@ -46,5 +46,17 @@ describe('Header (активна навігація)', () => {
     expect(screen.getByRole('link', { name: 'Каталог' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Новини' })).not.toHaveAttribute('aria-current')
     expect(screen.getByRole('link', { name: 'Зустрічі' })).not.toHaveAttribute('aria-current')
+  })
+})
+
+describe('Header (мобільне меню)', () => {
+  it('бургер перемикає aria-expanded і розкриває навігацію', () => {
+    renderHeader()
+    const burger = screen.getByRole('button', { name: 'Меню' })
+    expect(burger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('navigation', { name: 'Головна навігація' })).toHaveClass('hidden')
+    fireEvent.click(burger)
+    expect(burger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('navigation', { name: 'Головна навігація' })).toHaveClass('flex')
   })
 })

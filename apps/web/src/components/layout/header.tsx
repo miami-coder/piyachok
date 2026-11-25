@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useUser } from '@/components/providers/user-provider'
@@ -18,12 +19,24 @@ export function Header() {
   const { user } = useUser()
   const router = useRouter()
   const pathname = usePathname()
+  const [menuOpen, setMenuOpen] = useState(false)
+
+  // Після переходу на іншу сторінку мобільна панель закривається (шапка персистить між роутами)
+  const [prevPath, setPrevPath] = useState(pathname)
+  if (prevPath !== pathname) {
+    setPrevPath(pathname)
+    setMenuOpen(false)
+  }
 
   return (
     <header className="border-b border-line bg-surface">
-      <div className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-3">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5 gap-y-3 px-4 py-3">
         <Link href="/" className="font-display text-base font-bold text-amber-500">Пиячок</Link>
-        <nav className="flex gap-4 text-sm">
+        <nav
+          id="main-nav"
+          aria-label="Головна навігація"
+          className={`${menuOpen ? 'flex' : 'hidden'} order-last w-full flex-col gap-3 text-sm md:order-none md:flex md:w-auto md:flex-row md:gap-4`}
+        >
           {NAV.map((item) => {
             const active = pathname === item.href
             return (
@@ -31,7 +44,7 @@ export function Header() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? 'page' : undefined}
-                className={`border-b-2 pb-0.5 transition-colors ${
+                className={`border-b-2 pb-0.5 transition-colors max-md:w-fit ${
                   active ? 'border-amber-500 text-ink' : 'border-transparent text-muted hover:text-amber-400'
                 }`}
               >
@@ -41,7 +54,7 @@ export function Header() {
           })}
         </nav>
         <form
-          className="ml-auto hidden sm:block"
+          className={`${menuOpen ? 'block' : 'hidden'} order-last w-full md:order-none md:ml-auto md:block md:w-auto`}
           onSubmit={(e) => {
             e.preventDefault()
             const q = new FormData(e.currentTarget).get('q')
@@ -52,9 +65,10 @@ export function Header() {
             name="q"
             placeholder="Пошук закладів…"
             aria-label="Пошук закладів"
-            className="w-56 rounded-full border border-strong bg-bg px-4 py-1.5 text-sm text-ink placeholder:text-faint focus:border-amber-500 focus:outline-none"
+            className="w-full rounded-full md:w-56 border border-strong bg-bg px-4 py-1.5 text-sm text-ink placeholder:text-faint focus:border-amber-500 focus:outline-none"
           />
         </form>
+        <div className="ml-auto flex items-center gap-3 md:ml-0 md:gap-5">
         {user && <NotificationBell />}
         {user ? <UserMenu /> : (
           // Посилання, а не Link>Button: <button> всередині <a> — невалідний HTML.
@@ -66,6 +80,18 @@ export function Header() {
             Увійти
           </Link>
         )}
+        <button
+          type="button"
+          aria-label="Меню"
+          aria-expanded={menuOpen}
+          aria-controls="main-nav"
+          onClick={() => setMenuOpen((o) => !o)}
+          onKeyDown={(e) => e.key === 'Escape' && setMenuOpen(false)}
+          className="rounded-lg border border-strong px-2.5 py-1 text-lg leading-none text-ink hover:bg-raised md:hidden"
+        >
+          {menuOpen ? '✕' : '☰'}
+        </button>
+        </div>
       </div>
     </header>
   )

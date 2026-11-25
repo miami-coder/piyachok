@@ -58,7 +58,7 @@ export function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         className="flex items-center gap-2 rounded-xl border border-strong px-3 py-1 text-sm text-ink hover:bg-raised"
       >
-        <span className="max-w-40 truncate">{displayName}</span>
+        <span className="max-w-24 truncate sm:max-w-40">{displayName}</span>
         {isAdmin && <span className="rounded-full bg-amber-400/15 px-1.5 text-xs text-amber-400">admin</span>}
       </button>
       {open && (
