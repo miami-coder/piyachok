@@ -3,10 +3,11 @@
 // Розмітка фільтрів каталогу; стан і логіка — в useVenueFilters
 // (use-venue-filters.ts): стан локальний, застосування — через URL (щоб SSR
 // бачив усе). Компонування — «панель фільтрів»: вузька колонка ліворуч
-// від результатів (розкладку робить page.tsx); на мобільних (<sm) панель стає
-// горизонтальною стрічкою фільтрів над сіткою. Пошук — у хедері (sm+); тут він
+// від результатів (розкладку робить page.tsx); на мобільних (<lg) пошук і сортування видно завжди,
+// решта — у згортній панелі «Фільтри» над сіткою. Пошук — у хедері (sm+); тут він
 // лишений тільки для мобільних, бо хедерний інпут схований до sm.
 
+import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
@@ -81,6 +82,11 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
     toggleTag, toggleFeature, toggleMinRating,
     apply, reset, nearMe, geoError,
   } = useVenueFilters(initial, taxonomy)
+  // Мобільна панель додаткових фільтрів згорнута; лічильник — скільки з них зараз задано
+  const [open, setOpen] = useState(false)
+  const activeCount =
+    (['type', 'tag', 'feature', 'minCheck', 'maxCheck', 'minRating', 'radiusKm'] as const).filter((k) => draft[k]).length +
+    (draft.geo ? 1 : 0)
 
   return (
     <form
@@ -88,14 +94,14 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
       aria-label="Фільтри каталогу"
       className="w-full shrink-0 rounded-xl border border-line bg-surface p-4 lg:w-64"
     >
-      {/* На мобільних — стрічка (flex-row + overflow-x-auto), на lg — вертикальна колонка */}
-      <div className="flex gap-3 overflow-x-auto pb-1 lg:flex-col lg:gap-4 lg:overflow-visible lg:pb-0">
+      {/* На мобільних: пошук і сортування видно завжди, решта — у згортній панелі «Фільтри»; на lg — вертикальна колонка (панель lg:contents) */}
+      <div className="flex flex-col gap-3 lg:gap-4">
         {/* Пошук: у хедері (sm+) він уже є — тут показуємо лише до sm, щоб не дублювати */}
-        <label className="w-44 shrink-0 text-sm sm:hidden">
+        <label className="text-sm sm:hidden">
           Пошук
           <Input value={draft.q} onChange={(e) => update({ q: e.target.value })} placeholder="Назва або адреса" className="mt-1" />
         </label>
-        <label className="w-44 shrink-0 text-sm lg:w-auto">
+        <label className="text-sm">
           Сортування
           <Select value={draft.sort} onChange={(e) => update({ sort: e.target.value as CatalogQuery['sort'] })} className="mt-1">
             <option value="newest">Нові</option>
@@ -105,7 +111,17 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
             <option value="distance" disabled={!draft.geo}>Поблизу (потрібна геолокація)</option>
           </Select>
         </label>
-        <label className="w-44 shrink-0 text-sm lg:w-auto">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls="venue-filters-panel"
+          onClick={() => setOpen((o) => !o)}
+          className="rounded-xl border border-strong px-3 py-2 text-left text-sm text-ink hover:bg-raised lg:hidden"
+        >
+          Фільтри{activeCount > 0 ? ` (${activeCount})` : ''} {open ? '▴' : '▾'}
+        </button>
+        <div id="venue-filters-panel" className={`${open ? 'grid grid-cols-2' : 'hidden'} gap-3 lg:contents`}>
+        <label className="col-span-2 text-sm lg:col-auto">
           Тип закладу
           {/* Фолбек: довідник не вантажиться — не ховай
               блок, а лиши ручний input, щоб активний URL-фільтр лишався десь видимим */}
@@ -120,7 +136,7 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
             <Input value={draft.type} onChange={(e) => update({ type: e.target.value })} placeholder="напр. bar" className="mt-1" />
           )}
         </label>
-        <div className="w-44 shrink-0 text-sm lg:w-auto">
+        <div className="col-span-2 text-sm lg:col-auto">
           <span>Теги</span>
           {tags.length > 0 && (
             <FilterChips
@@ -131,7 +147,7 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
             />
           )}
         </div>
-        <div className="w-44 shrink-0 text-sm lg:w-auto">
+        <div className="col-span-2 text-sm lg:col-auto">
           <span>Особливості</span>
           {features.length === 0 && draft.feature && (
             <Input
@@ -150,26 +166,27 @@ export function VenueFilters({ initial, taxonomy }: { initial: CatalogQuery; tax
             />
           )}
         </div>
-        <label className="w-28 shrink-0 text-sm lg:w-auto">
+        <label className="text-sm">
           Чек від
           <Input type="number" min="0" value={draft.minCheck} onChange={(e) => update({ minCheck: e.target.value })} className="mt-1" />
         </label>
-        <label className="w-28 shrink-0 text-sm lg:w-auto">
+        <label className="text-sm">
           Чек до
           <Input type="number" min="0" value={draft.maxCheck} onChange={(e) => update({ maxCheck: e.target.value })} className="mt-1" />
         </label>
-        <div className="w-44 shrink-0 lg:w-auto">
+        <div className="col-span-2 lg:col-auto">
           <span className="text-sm">Рейтинг</span>
           <RatingStars minRating={draft.minRating} onToggle={toggleMinRating} />
         </div>
-        <div className="w-28 shrink-0 lg:w-auto">
+        <div className="col-span-2 lg:col-auto">
           <label className="text-sm">
             Радіус (км)
             <Input type="number" min="0.1" max="100" step="any" value={draft.radiusKm} onChange={(e) => update({ radiusKm: e.target.value })} placeholder="порожньо = усі" className="mt-1" />
           </label>
           {draft.geo && <span className="mt-1 block text-xs text-muted">{draft.radiusKm ? `Поблизу, радіус ${draft.radiusKm} км` : 'Поблизу, без обмеження радіуса'}</span>}
         </div>
-        <div className="flex shrink-0 gap-2 lg:w-auto lg:flex-col">
+        </div>
+        <div className="flex flex-wrap gap-2 lg:flex-col">
           <Button type="submit">Застосувати</Button>
           <Button type="button" variant="secondary" onClick={nearMe}>📍 Поблизу</Button>
           <Button type="button" variant="ghost" onClick={reset}>Скинути</Button>
