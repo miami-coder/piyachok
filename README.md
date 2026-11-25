@@ -28,7 +28,7 @@ piyachok/
 
 ```bash
 pnpm install
-# .env із заповненими ключами йде в архіві проєкту → покладіть його в apps/api/.env
+# .env із заповненими ключами покладіть в apps/api/.env
 # (apps/api/.env.example — тільки довідник імен ключів, значення там порожні;
 # JWT/DB-секрети обовʼязкові — без них api стартує fail-fast)
 
@@ -50,7 +50,6 @@ pnpm dev              # api :3000 + web :3001 паралельно
 
 - Web: http://localhost:3001
 - API: http://localhost:3000 (`/api/v1/*`), Swagger: http://localhost:3000/api/v1/docs (поза prod)
-- Тестовий супер-адмін: `admin@gmail.com` / `Admin1234` (перекривається `SUPER_ADMIN_EMAIL`/`SUPER_ADMIN_PASSWORD` у `apps/api/.env`)
 
 ## Запуск у Docker (все в контейнерах)
 
@@ -62,7 +61,7 @@ docker compose up -d --build
 
 > Hot-reload фронта в контейнерах не передбачений (вихідники запікаються в образ) — для розробки використовуйте локальний варіант `pnpm dev`.
 
-> `--env-file apps/api/.env` не потрібен: compose читає кредси Postgres (`DATABASE_*`) прямо з `apps/api/.env` через `env_file`.
+> Перед запуском має лежати `apps/api/.env` (див. «Швидкий старт»). `--env-file` вказувати не треба: compose сам читає з цього файлу кредси `DATABASE_*` через `env_file`.
 
 ## Тести
 
