@@ -5,9 +5,11 @@ import {
   HttpException,
   HttpStatus,
   Logger,
+  PayloadTooLargeException,
 } from '@nestjs/common';
 import { Request, Response } from 'express';
 import { PG_CODES, isPgError } from '../utils/pg-error.util';
+import { FILE_TOO_LARGE } from '../services/file-storage.service';
 
 interface ErrorResponse {
   error: {
@@ -31,7 +33,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     let message = 'Internal server error';
     let details: unknown;
 
-    if (exception instanceof HttpException) {
+    if (exception instanceof PayloadTooLargeException) {
+      // Ліміт multer: клієнт отримує ту саму відповідь, що й від перевірки
+      // розміру в сховищі.
+      status = HttpStatus.BAD_REQUEST;
+      code = this.codeFromStatus(status);
+      message = FILE_TOO_LARGE;
+    } else if (exception instanceof HttpException) {
       status = exception.getStatus();
       const resp = exception.getResponse();
       if (typeof resp === 'string') {

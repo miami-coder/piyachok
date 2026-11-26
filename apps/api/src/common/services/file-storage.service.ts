@@ -7,6 +7,11 @@ import { put, del } from '@vercel/blob';
 
 const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+export const FILE_TOO_LARGE = 'Файл завеликий (максимум 5 МБ)';
+/** Опції FileInterceptor: multer обриває завеликий файл, не читаючи його
+ *  повністю в памʼять. +1, бо busboy відхиляє вже файл, що дорівнює ліміту,
+ *  а рівно 5 МБ дозволено. */
+export const IMAGE_UPLOAD = { limits: { fileSize: MAX_BYTES + 1 } };
 
 /** Реальний тип зображення за магічними байтами (тип
  *  визначається перевіреним вмістом, а не заявою клієнта). */
@@ -64,7 +69,7 @@ export class FileStorageService {
     },
   ): Promise<{ url: string; filename: string; size: number }> {
     if (file.size > MAX_BYTES) {
-      throw new BadRequestException('Файл завеликий (максимум 5 МБ)');
+      throw new BadRequestException(FILE_TOO_LARGE);
     }
     if (!ALLOWED_MIME.has(file.mimetype)) {
       throw new BadRequestException('Некоректний тип файлу');

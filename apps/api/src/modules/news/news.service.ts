@@ -192,7 +192,8 @@ export class NewsService {
     return this.news.save(n);
   }
 
-  /** Завантажити фото новини: файл у storage + imageUrl. */
+  /** Завантажити фото новини: файл у storage + imageUrl, попередній файл
+   *  цієї новини прибирається. */
   async uploadPhoto(
     id: string,
     userId: string,
@@ -205,9 +206,23 @@ export class NewsService {
   ) {
     const n = await this.get(id);
     await this.assertCanManage(userId, n);
-    const stored = await this.storage.save(`news/${id}`, file);
+    const folder = `news/${id}`;
+    const previous = n.imageUrl;
+    const stored = await this.storage.save(folder, file);
     n.imageUrl = stored.url;
-    await this.news.save(n);
+    try {
+      await this.news.save(n);
+    } catch (e) {
+      await this.storage.remove(folder, stored.filename);
+      throw e;
+    }
+    // imageUrl можна задати й вручну, тож видаляються лише файли своєї папки.
+    if (previous?.includes(`/${folder}/`)) {
+      await this.storage.remove(
+        folder,
+        previous.slice(previous.lastIndexOf('/') + 1),
+      );
+    }
     return stored;
   }
 

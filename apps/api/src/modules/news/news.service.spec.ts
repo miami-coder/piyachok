@@ -370,3 +370,69 @@ describe('NewsService.listMine — власник бачить свої нови
     expect(venuesSrv.listMineForUser).not.toHaveBeenCalled();
   });
 });
+
+describe('NewsService.uploadPhoto — прибирання файлів', () => {
+  const file = {
+    originalname: 'a.png',
+    mimetype: 'image/png',
+    size: 10,
+    buffer: Buffer.from('x'),
+  };
+  let service: NewsService;
+  let news: any;
+  let storage: any;
+
+  beforeEach(async () => {
+    news = { findOne: jest.fn(), save: jest.fn() };
+    storage = {
+      save: jest.fn().mockResolvedValue({
+        url: '/static/news/n1/new.png',
+        filename: 'new.png',
+        size: 10,
+      }),
+      remove: jest.fn(),
+    };
+    const perms = makePermsMock();
+    perms.hasPermission.mockResolvedValue(true);
+    const module = await Test.createTestingModule({
+      providers: [
+        NewsService,
+        { provide: getRepositoryToken(News), useValue: news },
+        { provide: VenuesService, useValue: {} },
+        { provide: PermissionsService, useValue: perms },
+        { provide: FileStorageService, useValue: storage },
+      ],
+    }).compile();
+    service = module.get(NewsService);
+  });
+
+  const withImage = (imageUrl: string | null) =>
+    news.findOne.mockResolvedValueOnce({ id: 'n1', venueId: null, imageUrl });
+
+  it.each([
+    '/static/news/n1/old.png',
+    'https://x.public.blob.vercel-storage.com/news/n1/old.png',
+  ])('після заміни видаляє старий файл: %s', async (old) => {
+    withImage(old);
+    await service.uploadPhoto('n1', 'u1', file);
+    expect(storage.remove.mock.calls).toEqual([['news/n1', 'old.png']]);
+  });
+
+  it.each([null, 'https://example.com/old.png', '/static/news/n2/old.png'])(
+    'чуже або відсутнє зображення не чіпає: %s',
+    async (old) => {
+      withImage(old);
+      await service.uploadPhoto('n1', 'u1', file);
+      expect(storage.remove).not.toHaveBeenCalled();
+    },
+  );
+
+  it('якщо запис у БД не вдався — прибирає новий файл, старий лишає', async () => {
+    withImage('/static/news/n1/old.png');
+    news.save.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.uploadPhoto('n1', 'u1', file)).rejects.toThrow(
+      'db down',
+    );
+    expect(storage.remove.mock.calls).toEqual([['news/n1', 'new.png']]);
+  });
+});

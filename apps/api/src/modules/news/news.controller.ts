@@ -41,6 +41,7 @@ import {
   ApiDataResponse,
   ApiPaginatedResponse,
 } from '../../common/swagger/response-helpers';
+import { IMAGE_UPLOAD } from '../../common/services/file-storage.service';
 
 @ApiTags('News')
 @Controller()
@@ -137,7 +138,7 @@ export class NewsController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Post('news/:id/photo')
   @Permissions('news:manage:own', 'news:manage:any')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', IMAGE_UPLOAD))
   @ApiOperation({ summary: 'Завантажити фото новини' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

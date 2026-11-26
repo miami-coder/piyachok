@@ -43,6 +43,7 @@ import {
   ApiDataResponse,
   ApiPaginatedResponse,
 } from '../../common/swagger/response-helpers';
+import { IMAGE_UPLOAD } from '../../common/services/file-storage.service';
 
 @ApiTags('Venues')
 @Controller('venues')
@@ -202,7 +203,7 @@ export class VenuesController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Post(':id/photos')
   @Permissions('venue:edit:own', 'venue:edit:any')
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', IMAGE_UPLOAD))
   @ApiOperation({ summary: 'Завантажити фото закладу' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({

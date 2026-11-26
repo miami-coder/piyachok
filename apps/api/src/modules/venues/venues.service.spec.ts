@@ -94,7 +94,7 @@ describe('VenuesService', () => {
     perms = { ...makePermsMock(), invalidate: jest.fn() };
     catalog = { invalidateListCache: jest.fn().mockResolvedValue(undefined) };
     events = { emit: jest.fn() };
-    storage = { save: jest.fn() };
+    storage = { save: jest.fn(), remove: jest.fn() };
     const module = await Test.createTestingModule({
       providers: [
         VenuesService,
@@ -791,6 +791,20 @@ describe('VenuesService', () => {
         expect.objectContaining({ url: '/static/venues/v1/new.png' }),
       );
       expect(catalog.invalidateListCache).toHaveBeenCalledTimes(1);
+    });
+
+    it('прибирає щойно збережений файл, якщо запис фото в БД не вдався', async () => {
+      venues.findOne.mockResolvedValueOnce({ id: 'v1', ownerId: 'u1' });
+      storage.save.mockResolvedValueOnce({
+        url: '/static/venues/v1/abc.png',
+        filename: 'abc.png',
+        size: 10,
+      });
+      photos.insert.mockRejectedValueOnce(new Error('db down'));
+      await expect(service.uploadPhoto('u1', 'v1', file)).rejects.toThrow(
+        'db down',
+      );
+      expect(storage.remove).toHaveBeenCalledWith('venues/v1', 'abc.png');
     });
 
     it('кидає Forbidden для чужого закладу без права venue:edit:any', async () => {

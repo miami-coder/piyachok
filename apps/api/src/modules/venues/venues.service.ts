@@ -389,12 +389,18 @@ export class VenuesService {
     const venue = await this.findOneOrThrow(venueId);
     await this.assertCanEdit(userId, venue);
     const stored = await this.storage.save(`venues/${venueId}`, file);
-    const sortOrder = await this.photos.count({ where: { venueId } });
-    await this.photos.insert({
-      venueId,
-      url: stored.url,
-      sortOrder,
-    });
+    try {
+      const sortOrder = await this.photos.count({ where: { venueId } });
+      await this.photos.insert({
+        venueId,
+        url: stored.url,
+        sortOrder,
+      });
+    } catch (e) {
+      // Файл без запису у venue_photos ніхто не побачить і не прибере.
+      await this.storage.remove(`venues/${venueId}`, stored.filename);
+      throw e;
+    }
     if (!venue.mainPhotoUrl) {
       venue.mainPhotoUrl = stored.url;
       await this.venues.save(venue);

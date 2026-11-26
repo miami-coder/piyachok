@@ -44,6 +44,7 @@ import {
   ApiDataResponse,
   ApiPaginatedResponse,
 } from '../../common/swagger/response-helpers';
+import { IMAGE_UPLOAD } from '../../common/services/file-storage.service';
 
 @ApiTags('Reviews')
 @Controller()
@@ -54,7 +55,7 @@ export class ReviewsController {
   @UseGuards(JwtAuthGuard, PermissionsGuard)
   @Post('venues/:venueId/reviews')
   @Permissions('review:create')
-  @UseInterceptors(FileInterceptor('checkPhoto'))
+  @UseInterceptors(FileInterceptor('checkPhoto', IMAGE_UPLOAD))
   @ApiOperation({
     summary: 'Створити відгук на заклад (з можливим фото чека)',
   })
