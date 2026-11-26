@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Like, Repository } from 'typeorm';
 import { News, NewsStatus } from './entities/news.entity';
 import { VenueStatus } from '../venues/entities/venue.entity';
 import { CreateNewsDto } from './dto/create-news.dto';
@@ -193,7 +193,7 @@ export class NewsService {
   }
 
   /** Завантажити фото новини: файл у storage + imageUrl, попередній файл
-   *  цієї новини прибирається. */
+   *  цієї новини прибирається, якщо ним не користується інша новина. */
   async uploadPhoto(
     id: string,
     userId: string,
@@ -218,10 +218,12 @@ export class NewsService {
     }
     // imageUrl можна задати й вручну, тож видаляються лише файли своєї папки.
     if (previous?.includes(`/${folder}/`)) {
-      await this.storage.remove(
-        folder,
-        previous.slice(previous.lastIndexOf('/') + 1),
-      );
+      const name = previous.slice(previous.lastIndexOf('/') + 1);
+      // Перевірка впала — файл лишається: зайвий файл кращий за биту картинку.
+      const stillUsed = await this.news
+        .existsBy({ imageUrl: Like(`%/${folder}/${name}`) })
+        .catch(() => true);
+      if (!stillUsed) await this.storage.remove(folder, name);
     }
     return stored;
   }

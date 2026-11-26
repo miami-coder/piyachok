@@ -1,5 +1,6 @@
 import { Test } from '@nestjs/testing';
 import { getRepositoryToken } from '@nestjs/typeorm';
+import { Like } from 'typeorm';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import { NewsService } from './news.service';
 import { News, NewsCategory, NewsStatus } from './entities/news.entity';
@@ -383,7 +384,11 @@ describe('NewsService.uploadPhoto — прибирання файлів', () => 
   let storage: any;
 
   beforeEach(async () => {
-    news = { findOne: jest.fn(), save: jest.fn() };
+    news = {
+      findOne: jest.fn(),
+      save: jest.fn(),
+      existsBy: jest.fn().mockResolvedValue(false),
+    };
     storage = {
       save: jest.fn().mockResolvedValue({
         url: '/static/news/n1/new.png',
@@ -416,6 +421,25 @@ describe('NewsService.uploadPhoto — прибирання файлів', () => 
     withImage(old);
     await service.uploadPhoto('n1', 'u1', file);
     expect(storage.remove.mock.calls).toEqual([['news/n1', 'old.png']]);
+  });
+
+  it('файл, на який посилається інша новина, не видаляє', async () => {
+    withImage('/static/news/n1/old.png');
+    news.existsBy.mockResolvedValueOnce(true);
+    await service.uploadPhoto('n1', 'u1', file);
+    expect(news.existsBy).toHaveBeenCalledWith({
+      imageUrl: Like('%/news/n1/old.png'),
+    });
+    expect(storage.remove).not.toHaveBeenCalled();
+  });
+
+  it('якщо перевірка посилань впала — завантаження успішне, файл лишається', async () => {
+    withImage('/static/news/n1/old.png');
+    news.existsBy.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.uploadPhoto('n1', 'u1', file)).resolves.toMatchObject({
+      filename: 'new.png',
+    });
+    expect(storage.remove).not.toHaveBeenCalled();
   });
 
   it.each([null, 'https://example.com/old.png', '/static/news/n2/old.png'])(
