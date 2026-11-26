@@ -534,6 +534,18 @@ export const SEED_VENUES = [
     mainPhotoIdx: 0,
   },
 ];
+// Топ редакції: лише назви з SEED_VENUES, порядок масиву = порядок показу.
+export const SEED_TOP = [
+  {
+    title: 'Найкращі бари',
+    venues: ['Паб «Union Jack»', 'Бар «Тарантино»', 'Бар «Богеміус»'],
+  },
+  {
+    title: 'Де потанцювати',
+    venues: ['Rafinad People', 'Нічний клуб «Аладін»', 'Нічний клуб «Алюр»'],
+  },
+];
+
 export const SEED_REVIEWS = [
   {
     venue: 'Rafinad People',

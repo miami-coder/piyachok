@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test'
 import { loginViaUI } from '../helpers/accounts'
 import { skipAgeGate } from '../helpers/age-gate'
 
-const ABOUT_SEED = 'Пиячок — український каталог барів, пабів і гастропабів Хмельницького з відгуками від відвідувачів, спільнотними зустрічами «пиячок» і добірками «Топ» від редакції.'
+const ABOUT_SEED = 'Пиячок — каталог барів, пабів і гастропабів України з відгуками від відвідувачів, спільнотними зустрічами «пиячок» і добірками «Топ» від редакції.'
 
 let adminState = ''
 export const adminSessionFile = () => adminState

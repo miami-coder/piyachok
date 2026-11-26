@@ -60,7 +60,7 @@ test.describe('Публічні сторінки', () => {
 
   test('/about і /contact: сідний контент', async ({ page }) => {
     await page.goto('/about')
-    await expect(page.getByText('український каталог барів')).toBeVisible()
+    await expect(page.getByText('каталог барів, пабів і гастропабів України')).toBeVisible()
     await page.goto('/contact')
     await expect(page.getByText('Написати нам').first()).toBeVisible()
   })

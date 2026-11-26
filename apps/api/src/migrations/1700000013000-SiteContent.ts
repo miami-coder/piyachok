@@ -16,7 +16,7 @@ export class SiteContent1700000013000 implements MigrationInterface {
     `);
     await queryRunner.query(`
       INSERT INTO "site_content"("key","value") VALUES
-        ('about', 'Пиячок — український каталог барів, пабів і гастропабів Хмельницького з відгуками від відвідувачів, спільнотними зустрічами «пиячок» і добірками «Топ» від редакції.'),
+        ('about', 'Пиячок — каталог барів, пабів і гастропабів України з відгуками від відвідувачів, спільнотними зустрічами «пиячок» і добірками «Топ» від редакції.'),
         ('contacts', 'Хмельницький, Україна. Email: hello@piyachok.ua')
       ON CONFLICT ("key") DO NOTHING
     `);

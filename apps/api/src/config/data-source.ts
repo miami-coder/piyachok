@@ -33,6 +33,8 @@ import { VenueView } from '../modules/analytics/entities/venue-view.entity';
 import { AnalyticsEvent } from '../modules/analytics/entities/analytics-event.entity';
 import { Analytics1700000007000 } from '../migrations/1700000007000-Analytics';
 import { AuditLog } from '../modules/admin/entities/audit-log.entity';
+import { TopCategory } from '../modules/top/top-category.entity';
+import { TopEntry } from '../modules/top/top-entry.entity';
 import { Admin1700000008000 } from '../migrations/1700000008000-Admin';
 import { Messages1700000009000 } from '../migrations/1700000009000-Messages';
 import { Recommendations1700000010000 } from '../migrations/1700000010000-Recommendations';
@@ -86,6 +88,8 @@ export default new DataSource({
     VenueView,
     AnalyticsEvent,
     AuditLog,
+    TopCategory,
+    TopEntry,
   ],
   migrations: [
     Init1700000000000,

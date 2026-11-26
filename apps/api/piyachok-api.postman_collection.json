@@ -1053,32 +1053,6 @@
           "response": []
         },
         {
-          "name": "Схвалити заклад (власник автоматично отримує venue_admin)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Authorization",
-                "value": "Bearer {{tokenAdmin}}"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/admin/venues/{{venueId}}/approve",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "admin",
-                "venues",
-                "{{venueId}}",
-                "approve"
-              ]
-            },
-            "description": "Апрув: заклад → approved, власник автоматично отримує role venue_admin."
-          },
-          "response": []
-        },
-        {
           "name": "Відхилити заклад",
           "request": {
             "method": "POST",
@@ -1105,26 +1079,28 @@
           "response": []
         },
         {
-          "name": "Видалити заклад (м’яко: статус Archived)",
+          "name": "Схвалити заклад (власник автоматично отримує venue_admin)",
           "request": {
-            "method": "DELETE",
+            "method": "POST",
             "header": [
               {
                 "key": "Authorization",
-                "value": "Bearer {{tokenUser1}}"
+                "value": "Bearer {{tokenAdmin}}"
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/venues/{{venueId}}",
+              "raw": "{{baseUrl}}/admin/venues/{{venueId}}/approve",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
+                "admin",
                 "venues",
-                "{{venueId}}"
+                "{{venueId}}",
+                "approve"
               ]
             },
-            "description": "Soft-delete → статус archived. Виконувати ближче до кінця обходу!"
+            "description": "Апрув: заклад → approved, власник автоматично отримує role venue_admin."
           },
           "response": []
         }
@@ -1646,10 +1622,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.at.most(299));",
-                  "const j = pm.response.json();",
-                  "const id = j?.data?.id ?? (Array.isArray(j?.data) ? j.data[0]?.id : undefined) ?? j?.id;",
-                  "if (id) pm.environment.set('newsId', id);"
+                  "pm.test('2xx', () => pm.expect(pm.response.code).to.be.at.most(299));"
                 ]
               }
             }
@@ -2493,7 +2466,18 @@
               }
             }
           },
-          "response": []
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.response.json()?.data?.id; if (id) pm.environment.set('complaintId', id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Скарги до закладу (власник або супер-адмін)",
@@ -2591,6 +2575,10 @@
               {
                 "key": "Authorization",
                 "value": "Bearer {{tokenAdmin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
               }
             ],
             "url": {
@@ -2605,7 +2593,16 @@
                 "resolve"
               ]
             },
-            "description": ""
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"resolved\",\n  \"note\": \"Скаргу перевірено (тест з Postman).\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
           },
           "response": []
         }
@@ -3729,6 +3726,30 @@
       "name": "18. Фінал прогону",
       "item": [
         {
+          "name": "Видалити заклад (м’яко: статус Archived)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/venues/{{venueId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "venues",
+                "{{venueId}}"
+              ]
+            },
+            "description": "Soft-delete → статус archived. Виконувати ближче до кінця обходу!"
+          },
+          "response": []
+        },
+        {
           "name": "Видалити свій профіль",
           "request": {
             "method": "DELETE",
@@ -3763,6 +3784,17 @@
           ]
         }
       ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test('відповідь без помилки', () => pm.expect(pm.response.code).to.be.below(400));"
+        ]
+      }
     }
   ]
 }

@@ -8,7 +8,8 @@
 //      (опис, адреса, координати, контакти, графік, тип/фічі/теги);
 //   4) до 4-5 webp-фото кожний: файли з seed-assets/venues/venue-NN копіюються
 //      в uploads/venues/<venueId>/ (локальний режим FileStorageService),
-//      у БД пишуться VenuePhoto з URL /static/venues/<venueId>/photo-K.webp.
+//      у БД пишуться VenuePhoto з URL /static/venues/<venueId>/photo-K.webp;
+//   5) відгуки, новини і 2 категорії «Топ» із цих закладів.
 //
 // Ідемпотентність: юзер/заклад перевіряються на існування перед вставкою —
 // повторний прогін пропускає все, що вже є, дублів не робить.
@@ -47,9 +48,12 @@ import {
   SEED_VENUES,
   SEED_REVIEWS,
   SEED_NEWS,
+  SEED_TOP,
 } from './seed-demo-data';
 import { Role } from '../modules/rbac/entities/role.entity';
 import { UserRole } from '../modules/rbac/entities/user-role.entity';
+import { TopCategory } from '../modules/top/top-category.entity';
+import { TopEntry } from '../modules/top/top-entry.entity';
 
 const PASSWORD = 'User1234';
 const BCRYPT_COST = 12; // синхронно з users.service.register()
@@ -382,6 +386,33 @@ async function main() {
     console.log(
       `Новину додано: «${n.title}» → «${n.venue}»${imageUrl ? ' (з фото)' : ''}.`,
     );
+  }
+
+  // --- 6. Топ: тільки схвалені заклади, тому в режимі --pending пропускаємо ---
+  // Наявну категорію не чіпаємо — інакше повторний прогін повертав би записи,
+  // які супер-адмін прибрав.
+  if (status === VenueStatus.Approved) {
+    for (const [position, top] of SEED_TOP.entries()) {
+      const repo = ds.getRepository(TopCategory);
+      if (await repo.findOne({ where: { title: top.title } })) {
+        console.log(`Категорія Топу «${top.title}» існує — пропущено.`);
+        continue;
+      }
+      const category = await repo.save({ title: top.title, position });
+      for (const [i, name] of top.venues.entries()) {
+        const venue = await ds
+          .getRepository(Venue)
+          .findOne({ where: { name, status: VenueStatus.Approved } });
+        if (!venue) {
+          console.warn(`⚠ Топ: заклад «${name}» пропущено — немає схваленого.`);
+          continue;
+        }
+        await ds
+          .getRepository(TopEntry)
+          .insert({ categoryId: category.id, venueId: venue.id, position: i });
+      }
+      console.log(`Категорію Топу додано: «${top.title}».`);
+    }
   }
 
   console.log(
