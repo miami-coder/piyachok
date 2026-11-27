@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 export function AdminNav({ links }: { links: readonly { href: string; label: string }[] }) {
   const pathname = usePathname()
   return (
-    <nav className="mt-4 flex gap-4 border-b border-line pb-2 text-sm">
+    <nav className="mt-4 flex flex-wrap gap-4 border-b border-line pb-2 text-sm">
       {links.map((l) => (
         <Link
           key={l.href}

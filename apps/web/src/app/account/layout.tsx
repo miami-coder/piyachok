@@ -21,7 +21,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
   return (
     <div className="mx-auto max-w-4xl py-8">
       <h1 className="font-display text-2xl font-bold text-ink">Кабінет</h1>
-      <nav className="mt-4 flex gap-4 border-b border-line pb-2 text-sm">
+      <nav className="mt-4 flex flex-wrap gap-4 border-b border-line pb-2 text-sm">
         <Link className="text-amber-500 hover:underline" href="/account">
           Профіль
         </Link>

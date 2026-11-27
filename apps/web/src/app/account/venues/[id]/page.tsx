@@ -73,7 +73,7 @@ export default async function ManageVenuePage({ params, searchParams }: Props) {
 
   return (
     <div>
-      <div className="mb-4 flex items-center gap-3">
+      <div className="mb-4 flex flex-wrap items-center gap-3">
         <h2 className="font-display text-lg font-semibold">{venue.name}</h2>
         <span className="rounded-full bg-raised px-2 py-0.5 text-xs text-muted">
           {VENUE_STATUS_LABELS[venue.status]}
@@ -82,7 +82,7 @@ export default async function ManageVenuePage({ params, searchParams }: Props) {
         {/* М'яке видалення: після нього ця сторінка не існує → редірект у список */}
         <VenueDeleteButton venueId={venue.id} redirectTo="/account/venues" />
       </div>
-      <nav className="mb-4 flex gap-3 border-b border-line pb-2 text-sm" aria-label="Керування закладом">
+      <nav className="mb-4 flex flex-wrap gap-3 border-b border-line pb-2 text-sm" aria-label="Керування закладом">
         {TABS.map((t) => (
           <Link
             key={t.key}

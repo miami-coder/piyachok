@@ -17,7 +17,7 @@ export function AnalyticsRangeForm({ from, to }: { from: string; to: string }) {
   }
 
   return (
-    <form onSubmit={apply} className="flex items-end gap-2" aria-label="Період аналітики">
+    <form onSubmit={apply} className="flex flex-wrap items-end gap-2" aria-label="Період аналітики">
       <label className="block text-sm">З
         <Input type="date" value={f} onChange={(e) => setF(e.target.value)} className="mt-0.5 block" />
       </label>
